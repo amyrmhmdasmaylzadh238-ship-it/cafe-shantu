@@ -633,6 +633,49 @@
     ============================================================ */
     const FALLBACK_IMG = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80';
 
+    const CATEGORY_META_FALLBACK = {
+      'cold-bar': { icon: '🍹', c1: '#0f766e', c2: '#134e4a' },
+      'shake-icepack': { icon: '🥤', c1: '#9a3412', c2: '#451a03' },
+      'ice-bar': { icon: '🧊', c1: '#0369a1', c2: '#0c4a6e' },
+      'hot-bar': { icon: '☕', c1: '#b45309', c2: '#451a03' },
+      'caffeine-bar': { icon: '⚡', c1: '#78350f', c2: '#29150b' },
+      'cake-dessert': { icon: '🍰', c1: '#9d174d', c2: '#4c0519' },
+      'tea-herbal': { icon: '🍵', c1: '#15803d', c2: '#14532d' },
+      'syrup-juice': { icon: '🍋', c1: '#a16207', c2: '#422006' },
+      'snacks': { icon: '🥪', c1: '#c2410c', c2: '#431407' }
+    };
+
+    function getSafeSvgFallback(catId) {
+      const meta = CATEGORY_META_FALLBACK[catId] || { icon: '☕', c1: '#9a3412', c2: '#29150b' };
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${meta.c1}"/>
+            <stop offset="100%" stop-color="${meta.c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="24" fill="url(#g)"/>
+        <text x="100" y="108" font-size="68" text-anchor="middle" dominant-baseline="middle">${meta.icon}</text>
+        <text x="100" y="172" font-size="16" font-family="sans-serif" font-weight="bold" fill="#fef3c7" fill-opacity="0.85" text-anchor="middle">CAFE SHANTY</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function handleImgError(imgEl, catId) {
+      if (!imgEl) return;
+      const step = imgEl.dataset.retry || '0';
+      if (step === '0') {
+        imgEl.dataset.retry = '1';
+        const origSrc = imgEl.getAttribute('src') || FALLBACK_IMG;
+        if (origSrc.startsWith('http') && !origSrc.includes('wsrv.nl')) {
+          imgEl.src = 'https://wsrv.nl/?url=' + encodeURIComponent(origSrc) + '&w=400&q=80&output=webp';
+          return;
+        }
+      }
+      imgEl.onerror = null;
+      imgEl.src = getSafeSvgFallback(catId);
+    }
+
     const IMG = {
       milkshake: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=400&q=80',
       bananaMilk: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=400&q=80',
@@ -1071,7 +1114,7 @@
 
       return `
         <div class="season-card border hover:border-amber-400/70 rounded-2xl p-3 flex items-center gap-3 shadow-lg transition">
-          <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+          <img src="${item.image}" alt="${item.name}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImgError(this, '${item.cat}')"
             class="w-20 h-20 rounded-xl object-cover shrink-0 border border-amber-400/35 bg-[#14100E]" />
           <div class="flex-1 min-w-0">
             <h3 class="text-sm font-extrabold text-amber-50 truncate">${item.name}</h3>
@@ -1091,7 +1134,7 @@
       grid.innerHTML = categories.map(cat => `
         <button onclick="openCategory('${cat.id}')" class="season-card group border hover:border-amber-400/80 rounded-2xl overflow-hidden shadow-lg active:scale-95 transition flex flex-col">
           <div class="w-full aspect-square overflow-hidden bg-[#14100E] relative">
-            <img src="${cat.image}" alt="${cat.name}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+            <img src="${cat.image}" alt="${cat.name}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImgError(this, '${cat.id}')"
               class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div>
             <span class="absolute bottom-1.5 inset-x-1 text-[11px] font-extrabold text-amber-50 text-center drop-shadow">${cat.name}</span>
@@ -1111,7 +1154,7 @@
         return `
           <button onclick="closeDrawer(); openCategory('${cat.id}');" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-white/10 transition text-right">
             <div class="flex items-center gap-2.5">
-              <img src="${cat.image}" alt="${cat.name}" class="w-8 h-8 rounded-lg object-cover border border-amber-500/30" />
+              <img src="${cat.image}" alt="${cat.name}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImgError(this, '${cat.id}')" class="w-8 h-8 rounded-lg object-cover border border-amber-500/30" />
               <span class="text-xs font-bold text-amber-50">${cat.name}</span>
             </div>
             <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">${count}</span>
@@ -1130,7 +1173,7 @@
         return `
           <button onclick="openCategory('${c.id}')" class="shrink-0 w-20 flex flex-col items-center gap-1.5 transition">
             <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 ${isActive ? 'border-amber-400 scale-105 shadow-lg' : 'border-transparent opacity-75'}">
-              <img src="${c.image}" alt="${c.name}" class="w-full h-full object-cover" />
+              <img src="${c.image}" alt="${c.name}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImgError(this, '${c.id}')" class="w-full h-full object-cover" />
             </div>
             <span class="text-[10px] font-extrabold text-center truncate w-full ${isActive ? 'text-amber-300' : 'text-amber-100/70'}">${c.name}</span>
           </button>
@@ -1282,7 +1325,7 @@
         return `
           <div class="flex items-center justify-between gap-2 bg-black/25 border border-amber-900/35 rounded-2xl p-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover shrink-0" />
+              <img src="${item.image}" alt="${item.name}" loading="lazy" referrerpolicy="no-referrer" onerror="handleImgError(this, '${item.cat}')" class="w-12 h-12 rounded-xl object-cover shrink-0" />
               <div class="min-w-0">
                 <h4 class="text-xs font-extrabold text-amber-50 truncate">${item.name}</h4>
                 <span class="text-[11px] font-bold text-amber-400">${formatPrice(item.price * qty)} تومان</span>
