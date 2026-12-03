@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>کافه شانتی | منوی دیجیتال و پنل باریستا</title>
+
+  <!-- فونت فارسی وزیرمتن (نسخه سریع و بدون نیاز به فیلترشکن در ایران) -->
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- کتابخانه تولید QR Code -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+  <!-- کتابخانه رسمی Supabase برای همگام‌سازی زنده -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-main: #130e0b;
+      --bg-card: rgba(34, 24, 19, 0.88);
+      --border-card: rgba(217, 119, 6, 0.28);
+      --accent-from: #9a3412;
+      --accent-to: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.25);
+    }
+
+    body[data-season="autumn"] {
+      --bg-main: #160d08;
+      --bg-card: rgba(41, 23, 15, 0.9);
+      --border-card: rgba(234, 88, 12, 0.35);
+      --accent-from: #9a3412;
+      --accent-to: #ea580c;
+      --accent-glow: rgba(234, 88, 12, 0.28);
+    }
+
+    body[data-season="winter"] {
+      --bg-main: #0c141d;
+      --bg-card: rgba(20, 32, 46, 0.88);
+      --border-card: rgba(56, 189, 248, 0.28);
+      --accent-from: #0369a1;
+      --accent-to: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+    }
+
+    * {
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(217, 119, 6, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(154, 52, 18, 0.14), transparent 45%);
+      background-attachment: fixed;
+      color: #fef3c7;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body[data-season="autumn"] {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(234, 88, 12, 0.22), transparent 38%),
+        radial-gradient(circle at 85% 25%, rgba(217, 119, 6, 0.18), transparent 40%);
+    }
+
+    body[data-season="winter"] {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.2), transparent 38%),
+        radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.15), transparent 42%);
+    }
+
+    .season-header {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      box-shadow: 0 8px 24px -6px var(--accent-glow);
+    }
+
+    .season-card {
+      background: var(--bg-card);
+      border-color: var(--border-card);
+      backdrop-filter: blur(10px);
+    }
+
+    .season-btn {
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    #seasonParticles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      top: -10%;
+      user-select: none;
+      opacity: 0.42;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.5; }
+      85% { opacity: 0.4; }
+      100% { transform: translateY(110vh) translateX(35px) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .new-order-pulse {
+      animation: pulseBorder 1.8s infinite;
+    }
+
+    .qr-box img, .qr-box canvas {
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body data-season="autumn-winter" class="pb-24 relative">
+
+  <!-- لایه ذرات پاییزی و زمستونی -->
+  <div id="seasonParticles" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       بخش مشتری (Customer App)
+  ========================================================== -->
+  <div id="customerApp" class="relative z-10 max-w-lg mx-auto min-h-screen flex flex-col">
+
+    <!-- هدر بالا -->
+    <header class="season-header sticky top-0 z-30 px-4 py-3.5 rounded-b-3xl flex items-center justify-between text-white">
+      <div class="flex items-center gap-2.5">
+        <button onclick="openDrawer()" class="w-10 h-10 rounded-2xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition active:scale-95" aria-label="منو">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div>
+          <h1 id="headerTitle" class="text-base font-black tracking-tight leading-tight">کافه شانتی</h1>
+          <p id="headerSubtitle" class="text-[11px] text-amber-100/90 font-medium">بیجار • منوی پاییز و زمستان</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- دکمه QR Code -->
+        <button id="headerQrBtn" onclick="openQrModal()" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition active:scale-95" title="کیو آر کد (QR)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3 4h4m-4-7h1m3 0h-1" />
+          </svg>
+        </button>
+
+        <!-- دکمه ورود به پنل باریستا -->
+        <button id="headerBaristaBtn" onclick="openBaristaView()" class="relative w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition active:scale-95" title="پنل باریستا">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span id="baristaPendingDot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-[10px] font-black flex items-center justify-center border border-white">0</span>
+        </button>
+
+        <!-- دکمه درباره ما -->
+        <button onclick="openAboutModal()" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition active:scale-95" title="درباره کافه">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- نوار پیگیری زنده سفارش مشتری -->
+    <div id="customerOrderBanner" class="hidden px-4 pt-3">
+      <button onclick="openOrderTrackerModal()" class="w-full season-card border border-amber-400/60 rounded-2xl p-3 flex items-center justify-between shadow-lg text-right">
+        <div class="flex items-center gap-3">
+          <span id="bannerStatusIcon" class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-xl">⏳</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-amber-50">وضعیت سفارش شما</span>
+              <span id="bannerOrderCode" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">#----</span>
+            </div>
+            <p id="bannerStatusText" class="text-[11px] text-amber-200/80 mt-0.5">در انتظار تایید باریستا...</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-bold text-amber-400 shrink-0">جزئیات ❮</span>
+      </button>
+    </div>
+
+    <!-- بنر خوش‌آمدگویی فصلی + سوییچ تم -->
+    <section id="seasonBanner" class="px-4 pt-3">
+      <div class="season-card border rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-amber-50">🍂 منوی گرم پاییز و زمستان ❄️</h2>
+            <p class="text-[11px] text-amber-100/70 mt-0.5">سفارش آنلاین از سر میز • ارسال مستقیم به بار</p>
+          </div>
+          <span id="tableBadgeTop" class="hidden text-[11px] font-black px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">میز ۱</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-black/25 p-1 rounded-xl">
+          <button onclick="setSeasonTheme('autumn-winter')" data-theme-btn="autumn-winter" class="season-switch-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition">🍂❄️ ترکیبی</button>
+          <button onclick="setSeasonTheme('autumn')" data-theme-btn="autumn" class="season-switch-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition">🍁 پاییزی</button>
+          <button onclick="setSeasonTheme('winter')" data-theme-btn="winter" class="season-switch-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition">❄️ زمستونی</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- کادر جستجو -->
+    <div class="px-4 pt-3">
+      <div class="relative">
+        <input id="searchInput" type="text" oninput="handleSearch(this.value)" placeholder="جستجو در دسته‌بندی‌ها و محصولات کافه شانتی..."
+          class="w-full season-card border rounded-2xl py-3 pr-11 pl-10 text-xs text-amber-50 placeholder-amber-200/45 focus:outline-none focus:border-amber-400 transition" />
+        <svg class="w-5 h-5 text-amber-300/70 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 text-amber-100 text-xs items-center justify-center">✕</button>
+      </div>
+    </div>
+
+    <!-- نمای صفحه اصلی -->
+    <section id="homeView" class="px-4 pt-4 space-y-6 flex-1">
+      <!-- دسته‌بندی‌ها -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-black text-amber-50 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            دسته‌بندی‌ها
+          </h2>
+          <button onclick="openCategory(categories[0].id)" class="text-[11px] font-bold text-amber-400 hover:text-amber-300">مشاهده منو ❮</button>
+        </div>
+        <div id="homeCategoriesGrid" class="grid grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- محصولات پربازدید -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-black text-amber-50 flex items-center gap-2">
+            <span>🔥</span>
+            محصولات پربازدید
+          </h2>
+          <span class="text-[11px] text-amber-200/60">پیشنهاد شانتی</span>
+        </div>
+        <div id="popularProductsList" class="space-y-3"></div>
+      </div>
+
+      <!-- فوتر -->
+      <footer class="pt-4 pb-6 text-center space-y-2 border-t border-amber-900/30">
+        <p class="text-[11px] text-amber-200/60">کلیه حقوق این منوی دیجیتال متعلق به <strong class="text-amber-300">کافه شانتی (بیجار)</strong> است.</p>
+      </footer>
+    </section>
+
+    <!-- نمای دسته‌بندی -->
+    <section id="categoryView" class="hidden px-4 pt-3 space-y-4 flex-1">
+      <!-- اسلایدر افقی دسته‌بندی‌ها -->
+      <div id="categorySlider" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- نوار مرتب‌سازی -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <span class="text-[11px] text-amber-200/60 shrink-0 font-bold">مرتب‌سازی:</span>
+        <button onclick="setSort('default')" data-sort="default" class="sort-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition">پیش‌فرض</button>
+        <button onclick="setSort('popular')" data-sort="popular" class="sort-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition">پربازدیدترین</button>
+        <button onclick="setSort('cheapest')" data-sort="cheapest" class="sort-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition">ارزان‌ترین</button>
+        <button onclick="setSort('expensive')" data-sort="expensive" class="sort-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition">گران‌ترین</button>
+      </div>
+
+      <!-- لیست محصولات دسته -->
+      <div id="categoryProductsList" class="space-y-3 pb-4"></div>
+    </section>
+
+    <!-- نمای نتایج جستجو -->
+    <section id="searchView" class="hidden px-4 pt-4 space-y-3 flex-1">
+      <div class="flex items-center justify-between">
+        <h2 id="searchTitle" class="text-xs font-extrabold text-amber-200">نتایج جستجو</h2>
+        <button onclick="clearSearch()" class="text-[11px] text-amber-400 font-bold">بستن جستجو</button>
+      </div>
+      <div id="searchResultsList" class="space-y-3 pb-4"></div>
+    </section>
+
+    <!-- نوار ناوبری ثابت پایین -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 max-w-lg mx-auto bg-[#16100d]/95 backdrop-blur-md border-t border-amber-800/35 px-3 py-2 flex items-center justify-around">
+      <button onclick="goHome()" id="navHome" class="flex flex-col items-center gap-1 text-amber-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11v10a1 1 0 01-1 1h-3m-6 0h6" />
+        </svg>
+        <span class="text-[10px] font-bold">صفحه اصلی</span>
+      </button>
+
+      <button onclick="focusSearch()" class="flex flex-col items-center gap-1 text-amber-100/65 hover:text-amber-300 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <span class="text-[10px] font-bold">جستجو</span>
+      </button>
+
+      <!-- دکمه دایره‌ای وسط (منو) -->
+      <button onclick="openCategory(currentCategoryId || categories[0].id)" class="-mt-7 w-14 h-14 rounded-full season-btn text-white shadow-xl border-4 border-[#130e0b] flex items-center justify-center active:scale-95 transition" title="منوی کامل">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-5v3m4-3v3m4-3v3" />
+        </svg>
+      </button>
+
+      <button onclick="openCartModal()" class="relative flex flex-col items-center gap-1 text-amber-100/65 hover:text-amber-300 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        </svg>
+        <span id="cartCountBadge" class="hidden absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-[#130e0b] text-[10px] font-black flex items-center justify-center">0</span>
+        <span class="text-[10px] font-bold">سبد خرید</span>
+      </button>
+
+      <button onclick="openAboutModal()" class="flex flex-col items-center gap-1 text-amber-100/65 hover:text-amber-300 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px] font-bold">درباره ما</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       پنل اختصاصی باریستا (Barista KDS)
+  ========================================================== -->
+  <div id="baristaView" class="hidden relative z-40 max-w-2xl mx-auto min-h-screen flex flex-col pb-12">
+    <!-- هدر پنل باریستا -->
+    <header class="season-header sticky top-0 z-30 px-4 py-3.5 rounded-b-3xl flex items-center justify-between text-white">
+      <div class="flex items-center gap-2.5">
+        <button id="baristaBackBtn" onclick="closeBaristaView()" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+        <div>
+          <h1 class="text-base font-black flex items-center gap-2">
+            ☕ پنل باریستا کافه شانتی
+          </h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="supabaseStatusDot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+            <span id="supabaseStatusText" class="text-[10px] text-amber-100/90 font-semibold">در حال اتصال به سرور زنده...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="fetchOrdersFromSupabase(true)" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition active:scale-95" title="بروزرسانی دستی">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button onclick="toggleBaristaSound()" id="soundToggleBtn" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition" title="صدای اعلان سفارش جدید">
+          🔔
+        </button>
+        <button onclick="openQrModal()" class="w-9 h-9 rounded-xl bg-black/20 hover:bg-black/30 flex items-center justify-center transition" title="QR Code">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3 4h4m-4-7h1m3 0h-1" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- صفحه قفل رمز باریستا -->
+    <div id="baristaPinScreen" class="px-4 py-12 flex-1 flex items-center justify-center">
+      <div class="season-card border rounded-3xl p-6 w-full max-w-sm text-center space-y-4 shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-2xl season-btn text-3xl flex items-center justify-center shadow-lg">🔐</div>
+        <div>
+          <h2 class="text-base font-black text-amber-50">ورود به پنل باریستا</h2>
+          <p class="text-xs text-amber-200/70 mt-1">رمز پیش‌فرض: <strong class="text-amber-300">1234</strong></p>
+        </div>
+        <input id="baristaPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="رمز ورود را وارد کنید"
+          onkeydown="if(event.key==='Enter') unlockBarista()"
+          class="w-full text-center tracking-widest text-lg font-black bg-black/35 border border-amber-700/50 rounded-2xl py-3 px-4 text-amber-50 focus:outline-none focus:border-amber-400" />
+        <button onclick="unlockBarista()" class="w-full py-3 rounded-2xl season-btn text-white text-sm font-extrabold shadow-lg active:scale-95 transition">ورود به پنل سفارش‌ها</button>
+        <button onclick="quickUnlockBarista()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-amber-300 text-xs font-bold transition">ورود سریع (بدون رمز)</button>
+      </div>
+    </div>
+
+    <!-- داشبورد اصلی باریستا -->
+    <div id="baristaDashboard" class="hidden px-4 pt-4 space-y-4 flex-1">
+      <!-- کارت‌های آمار -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="season-card border rounded-2xl p-3 text-center">
+          <div id="statActiveCount" class="text-xl font-black text-amber-400">0</div>
+          <div class="text-[10px] text-amber-200/70 font-bold mt-0.5">سفارش فعال</div>
+        </div>
+        <div class="season-card border rounded-2xl p-3 text-center">
+          <div id="statDoneCount" class="text-xl font-black text-emerald-400">0</div>
+          <div class="text-[10px] text-amber-200/70 font-bold mt-0.5">تکمیل‌شده</div>
+        </div>
+        <div class="season-card border rounded-2xl p-3 text-center">
+          <div id="statTotalSales" class="text-sm font-black text-sky-300 leading-7">0</div>
+          <div class="text-[10px] text-amber-200/70 font-bold mt-0.5">فروش (تومان)</div>
+        </div>
+      </div>
+
+      <!-- فیلتر سفارش‌ها -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 bg-black/30 p-1 rounded-2xl flex-1">
+          <button onclick="setBaristaFilter('active')" data-bfilter="active" class="bfilter-btn flex-1 py-2 rounded-xl text-xs font-extrabold transition">فعال</button>
+          <button onclick="setBaristaFilter('done')" data-bfilter="done" class="bfilter-btn flex-1 py-2 rounded-xl text-xs font-extrabold transition">تکمیل‌شده</button>
+          <button onclick="setBaristaFilter('all')" data-bfilter="all" class="bfilter-btn flex-1 py-2 rounded-xl text-xs font-extrabold transition">همه</button>
+        </div>
+        <button onclick="clearCompletedOrders()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0 transition">پاکسازی تکمیل‌شده‌ها</button>
+      </div>
+
+      <!-- لیست سفارش‌ها -->
+      <div id="baristaOrdersList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       منوی کشویی سمت راست (Drawer)
+  ========================================================== -->
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"></div>
+  <aside id="sideDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[82vw] bg-[#18110e] border-l border-amber-900/40 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="season-header p-4 flex items-center justify-between text-white">
+      <div>
+        <h2 class="text-base font-black">کافه شانتی</h2>
+        <p class="text-[11px] text-amber-100/85">📍 بیجار • منوی دیجیتال</p>
+      </div>
+      <button onclick="closeDrawer()" class="w-8 h-8 rounded-xl bg-black/25 flex items-center justify-center text-sm font-bold">✕</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 space-y-1.5">
+      <div id="drawerCategoriesList" class="space-y-1"></div>
+
+      <div class="pt-3 mt-3 border-t border-amber-900/35 space-y-1.5">
+        <button id="drawerBaristaBtn" onclick="closeDrawer(); openBaristaView();" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-extrabold">
+          <span>☕ پنل باریستا (مشاهده سفارش‌ها)</span>
+          <span>❮</span>
+        </button>
+        <button id="drawerQrBtn" onclick="closeDrawer(); openQrModal();" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-amber-100 text-xs font-bold">
+          <span>📱 کیو آر کد (مشتری و باریستا)</span>
+          <span>❮</span>
+        </button>
+        <button onclick="closeDrawer(); openAboutModal();" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-amber-100 text-xs font-bold">
+          <span>ℹ️ درباره کافه شانتی</span>
+          <span>❮</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       مودال سبد خرید و ثبت سفارش
+  ========================================================== -->
+  <div id="cartModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#19120f] border border-amber-800/40 w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-amber-900/35 flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-50 flex items-center gap-2">🛍️ سبد سفارش شما</h3>
+        <button onclick="closeCartModal()" class="w-8 h-8 rounded-xl bg-white/5 text-amber-200 text-sm">✕</button>
+      </div>
+
+      <div id="cartItemsContainer" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+
+      <div id="cartCheckoutSection" class="p-4 border-t border-amber-900/35 bg-black/25 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-amber-200/80 mb-1">شماره میز *</label>
+            <select id="orderTableSelect" class="w-full bg-[#130e0b] border border-amber-800/50 rounded-xl px-3 py-2 text-xs text-amber-50 focus:outline-none focus:border-amber-400">
+              <option value="میز ۱">میز ۱</option>
+              <option value="میز ۲">میز ۲</option>
+              <option value="میز ۳">میز ۳</option>
+              <option value="میز ۴">میز ۴</option>
+              <option value="میز ۵">میز ۵</option>
+              <option value="میز ۶">میز ۶</option>
+              <option value="میز ۷">میز ۷</option>
+              <option value="میز ۸">میز ۸</option>
+              <option value="میز ۹">میز ۹</option>
+              <option value="میز ۱۰">میز ۱۰</option>
+              <option value="میز ۱۱">میز ۱۱</option>
+              <option value="میز ۱۲">میز ۱۲</option>
+              <option value="بیرون‌بر">بیرون‌بر (Takeaway)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-amber-200/80 mb-1">نام شما (اختیاری)</label>
+            <input id="orderCustomerName" type="text" placeholder="مثلاً علی"
+              class="w-full bg-[#130e0b] border border-amber-800/50 rounded-xl px-3 py-2 text-xs text-amber-50 placeholder-amber-200/35 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-amber-200/80 mb-1">توضیحات برای باریستا (اختیاری)</label>
+          <input id="orderNoteInput" type="text" placeholder="مثلاً کم‌شکر، بدون یخ، شیر داغ‌تر..."
+            class="w-full bg-[#130e0b] border border-amber-800/50 rounded-xl px-3 py-2 text-xs text-amber-50 placeholder-amber-200/35 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs font-bold text-amber-200/80">جمع کل قابل پرداخت:</span>
+          <span id="cartTotalPrice" class="text-base font-black text-amber-400">۰ تومان</span>
+        </div>
+
+        <button id="submitOrderBtn" onclick="submitOrder()" class="w-full py-3.5 rounded-2xl season-btn text-white text-sm font-black shadow-lg active:scale-95 transition">
+          ثبت و ارسال به باریستا ✅
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       مودال پیگیری زنده سفارش مشتری
+  ========================================================== -->
+  <div id="orderTrackerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#19120f] border border-amber-700/50 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-amber-50">☕ پیگیری لحظه‌ای سفارش</h3>
+        <button onclick="closeOrderTrackerModal()" class="w-8 h-8 rounded-xl bg-white/5 text-amber-200 text-sm">✕</button>
+      </div>
+      <div id="orderTrackerContent" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       مودال تولید و دانلود QR Code مجزا (مشتری و باریستا)
+  ========================================================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[#19120f] border border-amber-700/50 w-full max-w-xl rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-black text-amber-50">📱 کیو آر کد اختصاصی کافه شانتی</h3>
+          <p class="text-[11px] text-amber-200/70 mt-0.5">جداسازی کامل منوی مشتری و پنل باریستا</p>
+        </div>
+        <button onclick="closeQrModal()" class="w-8 h-8 rounded-xl bg-white/5 text-amber-200 text-sm">✕</button>
+      </div>
+
+      <!-- هشدار لینک پیش‌نمایش و کادر آدرس واقعی سایت -->
+      <div id="qrPreviewWarning" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-2xl p-3 text-[11px] text-amber-200 leading-5">
+        ⚠️ برای اسکن با موبایل و اینترنت سیم‌کارت، ابتدا این فایل را روی GitHub Pages آپلود کنید و آدرس واقعی سایت خود را در کادر زیر وارد نمایید:
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-amber-200/80 mb-1">آدرس سایت شما (مثال: https://username.github.io/cafe-shanty)</label>
+        <input id="qrBaseUrlInput" type="url" dir="ltr" oninput="renderAllQrCodes()"
+          class="w-full bg-[#120d0a] border border-amber-800/50 rounded-xl px-3 py-2 text-xs text-amber-100 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <!-- دو کارت مجزا -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- کارت QR مشتری -->
+        <div class="season-card border rounded-2xl p-3.5 flex flex-col items-center text-center space-y-3">
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs font-black text-amber-300">📱 منوی مشتری</span>
+            <select id="qrTableSelect" onchange="renderAllQrCodes()" class="bg-[#120d0a] border border-amber-800/50 rounded-lg px-2 py-1 text-[11px] text-amber-100">
+              <option value="">همه میزها</option>
+              <option value="میز ۱">میز ۱</option>
+              <option value="میز ۲">میز ۲</option>
+              <option value="میز ۳">میز ۳</option>
+              <option value="میز ۴">میز ۴</option>
+              <option value="میز ۵">میز ۵</option>
+              <option value="میز ۶">میز ۶</option>
+              <option value="میز ۷">میز ۷</option>
+              <option value="میز ۸">میز ۸</option>
+              <option value="میز ۹">میز ۹</option>
+              <option value="میز ۱۰">میز ۱۰</option>
+              <option value="میز ۱۱">میز ۱۱</option>
+              <option value="میز ۱۲">میز ۱۲</option>
+              <option value="بیرون‌بر">بیرون‌بر</option>
+            </select>
+          </div>
+          <div class="bg-white p-3 rounded-2xl shadow-inner">
+            <div id="customerQrBox" class="qr-box w-[156px] h-[156px] flex items-center justify-center"></div>
+          </div>
+          <p id="customerQrUrlText" dir="ltr" class="text-[10px] text-amber-200/60 truncate w-full"></p>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <button onclick="copyQrLink('customer')" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-amber-100">کپی لینک</button>
+            <button onclick="downloadQrImage('customer')" class="py-2 rounded-xl season-btn text-[11px] font-extrabold text-white">دانلود PNG</button>
+          </div>
+        </div>
+
+        <!-- کارت QR باریستا -->
+        <div class="season-card border rounded-2xl p-3.5 flex flex-col items-center text-center space-y-3">
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-300">☕ پنل باریستا</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">اختصاصی کانتر</span>
+          </div>
+          <div class="bg-white p-3 rounded-2xl shadow-inner">
+            <div id="baristaQrBox" class="qr-box w-[156px] h-[156px] flex items-center justify-center"></div>
+          </div>
+          <p id="baristaQrUrlText" dir="ltr" class="text-[10px] text-amber-200/60 truncate w-full"></p>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <button onclick="copyQrLink('barista')" class="py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-amber-100">کپی لینک</button>
+            <button onclick="downloadQrImage('barista')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[11px] font-extrabold text-white">دانلود PNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       مودال درباره ما
+  ========================================================== -->
+  <div id="aboutModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#19120f] border border-amber-700/50 w-full max-w-sm rounded-3xl p-5 text-center space-y-4 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl season-btn text-3xl flex items-center justify-center shadow-lg">☕</div>
+      <div>
+        <h3 class="text-base font-black text-amber-50">کافه شانتی</h3>
+        <p class="text-xs text-amber-200/75 mt-1">📍 بیجار • فضای گرم پاییزی و زمستانی</p>
+      </div>
+      <p class="text-xs text-amber-100/80 leading-6">
+        به کافه شانتی خوش آمدید! سفارش خود را به‌صورت آنلاین از همین منو ثبت کنید تا به‌صورت لحظه‌ای برای باریستا ارسال شود و در کمترین زمان روی میزتان سرو گردد.
+      </p>
+      <button onclick="closeAboutModal()" class="w-full py-2.5 rounded-xl season-btn text-white text-xs font-extrabold">بستن</button>
+    </div>
+  </div>
+
+  <!-- Toast اعلان شناور -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 bg-[#241812] border border-amber-400/60 text-amber-50 text-xs font-extrabold px-4 py-2.5 rounded-2xl shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    /* ============================================================
+       ۱. تنظیمات اتصال زنده به Supabase
+    ============================================================ */
+    const SUPABASE_URL = 'https://nqmcaivcwajgfyptevrp.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_gho7ksqvyxIv4M8wxNr41w_lPlnw6Yc';
+    let supabaseClient = null;
+    let isSupabaseOnline = false;
+
+    /* ============================================================
+       ۲. خواندن پارامترهای آدرس (تفکیک مشتری، میز و باریستا)
+    ============================================================ */
+    const urlParams = new URLSearchParams(window.location.search);
+    const appMode = urlParams.get('mode') || 'default';
+    const presetTable = urlParams.get('table') || '';
+
+    /* ============================================================
+       ۳. تصاویر و داده‌های کامل منوی کافه شانتی (۹ دسته و تمام آیتم‌ها)
+    ============================================================ */
+    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80';
+
+    const IMG = {
+      milkshake: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=400&q=80',
+      bananaMilk: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=400&q=80',
+      mojito: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
+      lemonade: 'https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=400&q=80',
+      blueDrink: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
+      berryDrink: 'https://images.unsplash.com/photo-1536935338788-846bb9981813?auto=format&fit=crop&w=400&q=80',
+      smoothie: 'https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=400&q=80',
+      melon: 'https://images.unsplash.com/photo-1589733955941-5eeaf752f6dd?auto=format&fit=crop&w=400&q=80',
+      nutellaShake: 'https://images.unsplash.com/photo-1577805947697-89e18249d767?auto=format&fit=crop&w=400&q=80',
+      strawberryShake: 'https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&w=400&q=80',
+      oreoShake: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80',
+      icedLatte: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=400&q=80',
+      icedAmericano: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=400&q=80',
+      icedMatcha: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=400&q=80',
+      affogato: 'https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?auto=format&fit=crop&w=400&q=80',
+      hotChoc: 'https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=400&q=80',
+      cappuccino: 'https://images.unsplash.com/photo-1534778101976-62847782c213?auto=format&fit=crop&w=400&q=80',
+      latte: 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=400&q=80',
+      matchaHot: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=400&q=80',
+      masala: 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=400&q=80',
+      espresso: 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?auto=format&fit=crop&w=400&q=80',
+      chemex: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=400&q=80',
+      turkish: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=400&q=80',
+      coldBrew: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=400&q=80',
+      ginger: 'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=400&q=80',
+      chocCake: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80',
+      cheesecake: 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=400&q=80',
+      tiramisu: 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=400&q=80',
+      cookie: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=400&q=80',
+      iceCream: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=400&q=80',
+      tea: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=400&q=80',
+      herbalTea: 'https://images.unsplash.com/photo-1597481499750-3e6b22637e12?auto=format&fit=crop&w=400&q=80',
+      saffronTea: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&q=80',
+      syrup: 'https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=400&q=80',
+      snack: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=400&q=80',
+      corn: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=400&q=80'
+    };
+
+    const categories = [
+      { id: 'cold-bar', name: 'بارسرد', image: IMG.mojito },
+      { id: 'shake-icepack', name: 'شیک و آیس پک', image: IMG.nutellaShake },
+      { id: 'ice-bar', name: 'آیس بار', image: IMG.icedLatte },
+      { id: 'hot-bar', name: 'بارگرم', image: IMG.cappuccino },
+      { id: 'caffeine-bar', name: 'کافئین بار', image: IMG.espresso },
+      { id: 'cake-dessert', name: 'کیک . دسر . بستنی', image: IMG.chocCake },
+      { id: 'tea-herbal', name: 'دمنوش و چای', image: IMG.herbalTea },
+      { id: 'syrup-juice', name: 'شربت و آبمیوه', image: IMG.syrup },
+      { id: 'snacks', name: 'میان وعده', image: IMG.snack }
+    ];
+
+    const products = [
+      // ۱. بارسرد
+      { id: 'cb1', cat: 'cold-bar', name: 'شیرموز', price: 150000, available: true, popular: false, image: IMG.bananaMilk },
+      { id: 'cb2', cat: 'cold-bar', name: 'شیرموز بستنی', price: 180000, available: true, popular: false, image: IMG.milkshake },
+      { id: 'cb3', cat: 'cold-bar', name: 'شیرموز خرما', price: 200000, available: true, popular: false, image: IMG.bananaMilk },
+      { id: 'cb4', cat: 'cold-bar', name: 'شیرموز پسته', price: 250000, available: true, popular: false, image: IMG.bananaMilk },
+      { id: 'cb5', cat: 'cold-bar', name: 'شیرموز عسل', price: 180000, available: true, popular: false, image: IMG.bananaMilk },
+      { id: 'cb6', cat: 'cold-bar', name: 'ویتامینه', desc: 'شیر موز خرما پسته گردو کنجد پودر نارگیل...', price: 350000, available: true, popular: true, image: IMG.milkshake },
+      { id: 'cb7', cat: 'cold-bar', name: 'شیرپسته', price: 300000, available: true, popular: false, image: IMG.bananaMilk },
+      { id: 'cb8', cat: 'cold-bar', name: 'موهیتو', desc: 'لیمو نعنا تازه سودا...', price: 180000, available: true, popular: true, image: IMG.mojito },
+      { id: 'cb9', cat: 'cold-bar', name: 'لیموناد', price: 180000, available: true, popular: false, image: IMG.lemonade },
+      { id: 'cb10', cat: 'cold-bar', name: 'ولکام', desc: 'زرشک آلبالو لیمو نمک و...', price: 220000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'cb11', cat: 'cold-bar', name: 'بلواسکای', desc: 'آب آناناس انرژی زا سیروپ آدامس...', price: 270000, available: true, popular: false, image: IMG.blueDrink },
+      { id: 'cb12', cat: 'cold-bar', name: 'دراگون', desc: 'سیروپ بری ذغال اخته آلبالو سودا...', price: 240000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'cb13', cat: 'cold-bar', name: 'رزبری فیز', desc: 'سیروپ گل سرخ آبلیمو سودا...', price: 240000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'cb14', cat: 'cold-bar', name: 'بلواگون', desc: 'بلوکاراسائو نارگیل سودا...', price: 240000, available: true, popular: false, image: IMG.blueDrink },
+      { id: 'cb15', cat: 'cold-bar', name: 'مخصوص شانتی', desc: 'زعفران بلوکاراسائو پرتقال...', price: 300000, available: true, popular: true, image: IMG.blueDrink },
+      { id: 'cb16', cat: 'cold-bar', name: 'اسموتی موزوشیر', price: 180000, available: true, popular: false, image: IMG.smoothie },
+      { id: 'cb17', cat: 'cold-bar', name: 'اسموتی موز توت فرنگی', price: 200000, available: true, popular: true, image: IMG.strawberryShake },
+      { id: 'cb18', cat: 'cold-bar', name: 'آب طالبی', price: 0, available: false, popular: false, image: IMG.melon },
+      { id: 'cb19', cat: 'cold-bar', name: 'طالبی بستنی', price: 0, available: false, popular: false, image: IMG.melon },
+      { id: 'cb20', cat: 'cold-bar', name: 'اسموتی هندوانه', desc: 'هندوانه برگ نعنا...', price: 0, available: false, popular: false, image: IMG.berryDrink },
+      { id: 'cb21', cat: 'cold-bar', name: 'اسموتی طالبی', price: 0, available: false, popular: false, image: IMG.melon },
+
+      // ۲. شیک و آیس پک
+      { id: 'sh1', cat: 'shake-icepack', name: 'نوتلا', price: 270000, available: true, popular: true, image: IMG.nutellaShake },
+      { id: 'sh2', cat: 'shake-icepack', name: 'توت فرنگی نوتلا', price: 280000, available: true, popular: false, image: IMG.strawberryShake },
+      { id: 'sh3', cat: 'shake-icepack', name: 'موزنوتلا', price: 280000, available: true, popular: false, image: IMG.nutellaShake },
+      { id: 'sh4', cat: 'shake-icepack', name: 'لوتوس', price: 260000, available: true, popular: false, image: IMG.milkshake },
+      { id: 'sh5', cat: 'shake-icepack', name: 'شیک اسپرسو', price: 270000, available: true, popular: false, image: IMG.nutellaShake },
+      { id: 'sh6', cat: 'shake-icepack', name: 'موزشکلات', price: 260000, available: true, popular: false, image: IMG.nutellaShake },
+      { id: 'sh7', cat: 'shake-icepack', name: 'موزتوت فرنگی', price: 260000, available: true, popular: false, image: IMG.strawberryShake },
+      { id: 'sh8', cat: 'shake-icepack', name: 'شکلات', price: 260000, available: true, popular: false, image: IMG.nutellaShake },
+      { id: 'sh9', cat: 'shake-icepack', name: 'توت فرنگی', price: 260000, available: true, popular: false, image: IMG.strawberryShake },
+      { id: 'sh10', cat: 'shake-icepack', name: 'مخصوص شانتی', price: 330000, available: true, popular: true, image: IMG.oreoShake },
+      { id: 'sh11', cat: 'shake-icepack', name: 'شیک خرما', price: 260000, available: true, popular: false, image: IMG.milkshake },
+      { id: 'sh12', cat: 'shake-icepack', name: 'شیک نسکافه', price: 260000, available: true, popular: false, image: IMG.milkshake },
+      { id: 'sh13', cat: 'shake-icepack', name: 'اورئو چاکلت', price: 300000, available: true, popular: false, image: IMG.oreoShake },
+
+      // ۳. آیس بار
+      { id: 'ib1', cat: 'ice-bar', name: 'آیس لته', price: 180000, available: true, popular: true, image: IMG.icedLatte },
+      { id: 'ib2', cat: 'ice-bar', name: 'آیس آمریکانو', price: 170000, available: true, popular: false, image: IMG.icedAmericano },
+      { id: 'ib3', cat: 'ice-bar', name: 'آیس ماچا', price: 250000, available: true, popular: false, image: IMG.icedMatcha },
+      { id: 'ib4', cat: 'ice-bar', name: 'آیس کارامل ماکیاتو', price: 200000, available: true, popular: false, image: IMG.icedLatte },
+      { id: 'ib5', cat: 'ice-bar', name: 'آیس موکا', price: 200000, available: true, popular: false, image: IMG.icedLatte },
+      { id: 'ib6', cat: 'ice-bar', name: 'آیس کافی نارگیل', desc: 'اسپرسو سیروپ نارگیل شیرنارگیل', price: 230000, available: true, popular: false, image: IMG.icedLatte },
+      { id: 'ib7', cat: 'ice-bar', name: 'آیس کافی وانیل', price: 200000, available: true, popular: false, image: IMG.icedLatte },
+      { id: 'ib8', cat: 'ice-bar', name: 'آیس کافی آیریش', price: 200000, available: true, popular: false, image: IMG.icedLatte },
+      { id: 'ib9', cat: 'ice-bar', name: 'آفوگاتو', price: 220000, available: true, popular: false, image: IMG.affogato },
+      { id: 'ib10', cat: 'ice-bar', name: 'ماچاگاتو', price: 300000, available: true, popular: false, image: IMG.icedMatcha },
+
+      // ۴. بارگرم
+      { id: 'hb1', cat: 'hot-bar', name: 'شیرکاکائو', price: 120000, available: true, popular: false, image: IMG.hotChoc },
+      { id: 'hb2', cat: 'hot-bar', name: 'هات چاکلت', price: 140000, available: true, popular: true, image: IMG.hotChoc },
+      { id: 'hb3', cat: 'hot-bar', name: 'نسکافه', price: 120000, available: true, popular: false, image: IMG.cappuccino },
+      { id: 'hb4', cat: 'hot-bar', name: 'کاپوچینو کلاسیک', price: 180000, available: true, popular: false, image: IMG.cappuccino },
+      { id: 'hb5', cat: 'hot-bar', name: 'کاپوچینو', price: 120000, available: true, popular: false, image: IMG.cappuccino },
+      { id: 'hb6', cat: 'hot-bar', name: 'کارامل ماکیاتو', price: 200000, available: true, popular: false, image: IMG.latte },
+      { id: 'hb7', cat: 'hot-bar', name: 'موکا', price: 200000, available: true, popular: false, image: IMG.hotChoc },
+      { id: 'hb8', cat: 'hot-bar', name: 'ماچا', price: 250000, available: true, popular: false, image: IMG.matchaHot },
+      { id: 'hb9', cat: 'hot-bar', name: 'لته', price: 180000, available: true, popular: true, image: IMG.latte },
+      { id: 'hb10', cat: 'hot-bar', name: 'ماسالا', price: 150000, available: true, popular: false, image: IMG.masala },
+      { id: 'hb11', cat: 'hot-bar', name: 'هات پسته', price: 170000, available: true, popular: false, image: IMG.matchaHot },
+      { id: 'hb12', cat: 'hot-bar', name: 'هات فندق', price: 170000, available: true, popular: false, image: IMG.hotChoc },
+
+      // ۵. کافئین بار
+      { id: 'cf1', cat: 'caffeine-bar', name: 'شیرقهوه', price: 180000, available: true, popular: false, image: IMG.latte },
+      { id: 'cf2', cat: 'caffeine-bar', name: 'آمریکانو', price: 170000, available: true, popular: false, image: IMG.espresso },
+      { id: 'cf3', cat: 'caffeine-bar', name: 'قهوه دمی (کمکس)', desc: 'کمکس چمکس v60', price: 250000, available: true, popular: false, image: IMG.chemex },
+      { id: 'cf4', cat: 'caffeine-bar', name: 'دبل عربیکا', price: 180000, available: true, popular: false, image: IMG.espresso },
+      { id: 'cf5', cat: 'caffeine-bar', name: 'قهوه گلد', price: 130000, available: true, popular: false, image: IMG.turkish },
+      { id: 'cf6', cat: 'caffeine-bar', name: 'اسپرسو سینگل', price: 100000, available: true, popular: false, image: IMG.espresso },
+      { id: 'cf7', cat: 'caffeine-bar', name: 'اسپرسو دبل', price: 150000, available: true, popular: true, image: IMG.espresso },
+      { id: 'cf8', cat: 'caffeine-bar', name: 'قهوه ترک', price: 150000, available: true, popular: false, image: IMG.turkish },
+      { id: 'cf9', cat: 'caffeine-bar', name: 'Cold brew', desc: 'قهوه سرددم', price: 280000, available: true, popular: false, image: IMG.coldBrew },
+      { id: 'cf10', cat: 'caffeine-bar', name: 'جینجرشات (عصاره زنجبیل)', price: 50000, available: true, popular: false, image: IMG.ginger },
+
+      // ۶. کیک . دسر . بستنی
+      { id: 'ck1', cat: 'cake-dessert', name: 'کیک خیس شکلاتی', price: 170000, available: true, popular: true, image: IMG.chocCake },
+      { id: 'ck2', cat: 'cake-dessert', name: 'چیزکیک نوتلا', price: 220000, available: true, popular: false, image: IMG.cheesecake },
+      { id: 'ck3', cat: 'cake-dessert', name: 'جارکیک', price: 200000, available: true, popular: false, image: IMG.chocCake },
+      { id: 'ck4', cat: 'cake-dessert', name: 'تیرامیسو', price: 170000, available: true, popular: false, image: IMG.tiramisu },
+      { id: 'ck5', cat: 'cake-dessert', name: 'کوکی گردو شکلات', price: 70000, available: true, popular: false, image: IMG.cookie },
+      { id: 'ck6', cat: 'cake-dessert', name: 'موچی', price: 130000, available: true, popular: false, image: IMG.iceCream },
+      { id: 'ck7', cat: 'cake-dessert', name: 'بستنی مخصوص شانتی', price: 250000, available: true, popular: false, image: IMG.iceCream },
+      { id: 'ck8', cat: 'cake-dessert', name: 'کیک بستنی', price: 300000, available: true, popular: false, image: IMG.iceCream },
+      { id: 'ck9', cat: 'cake-dessert', name: 'کافه گلاسه', price: 250000, available: true, popular: false, image: IMG.affogato },
+      { id: 'ck10', cat: 'cake-dessert', name: 'سان شاین', price: 250000, available: true, popular: false, image: IMG.strawberryShake },
+      { id: 'ck11', cat: 'cake-dessert', name: 'دسر', price: 0, available: false, popular: false, image: IMG.tiramisu },
+
+      // ۷. دمنوش و چای
+      { id: 'th1', cat: 'tea-herbal', name: 'چای دمی (کاپ)', price: 50000, available: true, popular: false, image: IMG.tea },
+      { id: 'th2', cat: 'tea-herbal', name: 'چای سبز', price: 170000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th3', cat: 'tea-herbal', name: 'چای ترش', price: 170000, available: true, popular: false, image: IMG.saffronTea },
+      { id: 'th4', cat: 'tea-herbal', name: 'چای زعفران', price: 200000, available: true, popular: false, image: IMG.saffronTea },
+      { id: 'th5', cat: 'tea-herbal', name: 'چای هل دارچین', price: 170000, available: true, popular: false, image: IMG.tea },
+      { id: 'th6', cat: 'tea-herbal', name: 'دمنوش به لیمو', price: 170000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th7', cat: 'tea-herbal', name: 'دمنوش بابونه', price: 170000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th8', cat: 'tea-herbal', name: 'دمنوش نعنا', price: 170000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th9', cat: 'tea-herbal', name: 'دمنوش آویشن', price: 170000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th10', cat: 'tea-herbal', name: 'دمنوش بهارنارنج', price: 200000, available: true, popular: false, image: IMG.herbalTea },
+      { id: 'th11', cat: 'tea-herbal', name: 'دمنوش ماهین', price: 170000, available: true, popular: false, image: IMG.saffronTea },
+      { id: 'th12', cat: 'tea-herbal', name: 'دمنوش بهار', desc: 'چای سیاه دارچین عناب گل سرخ توت فرنگی', price: 170000, available: true, popular: false, image: IMG.saffronTea },
+      { id: 'th13', cat: 'tea-herbal', name: 'دمنوش تابستانی', desc: 'چای سیاه دارچین عناب گل سرخ گلاب', price: 170000, available: true, popular: false, image: IMG.saffronTea },
+      { id: 'th14', cat: 'tea-herbal', name: 'دمنوش شانتی', desc: 'چای سبز گل گاوزبان لیموعمانی گل سرخ', price: 200000, available: true, popular: true, image: IMG.herbalTea },
+
+      // ۸. شربت و آبمیوه
+      { id: 'sj1', cat: 'syrup-juice', name: 'به لیمو', price: 100000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj2', cat: 'syrup-juice', name: 'خاکشیر', price: 100000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj3', cat: 'syrup-juice', name: 'تخم شربتی', price: 100000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj4', cat: 'syrup-juice', name: 'زرشک', price: 120000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'sj5', cat: 'syrup-juice', name: 'زعفران', price: 120000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj6', cat: 'syrup-juice', name: 'آلبالو', price: 100000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'sj7', cat: 'syrup-juice', name: 'انجیر', price: 100000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj8', cat: 'syrup-juice', name: 'سکنجبین', price: 100000, available: true, popular: false, image: IMG.mojito },
+      { id: 'sj9', cat: 'syrup-juice', name: 'بهارنارنج', price: 100000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj10', cat: 'syrup-juice', name: 'زعفران گلاب', price: 130000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj11', cat: 'syrup-juice', name: 'هیون شانتی', price: 150000, available: true, popular: false, image: IMG.berryDrink },
+      { id: 'sj12', cat: 'syrup-juice', name: 'بیدمشک', price: 130000, available: true, popular: false, image: IMG.syrup },
+      { id: 'sj13', cat: 'syrup-juice', name: 'شانتی', price: 170000, available: true, popular: false, image: IMG.syrup },
+
+      // ۹. میان وعده
+      { id: 'sn1', cat: 'snacks', name: 'اسنک پنیری مخصوص', price: 160000, available: true, popular: true, image: IMG.snack },
+      { id: 'sn2', cat: 'snacks', name: 'اسنک ژامبون', price: 180000, available: true, popular: false, image: IMG.snack },
+      { id: 'sn3', cat: 'snacks', name: 'اسنک مخصوص شانتی', price: 260000, available: true, popular: false, image: IMG.snack },
+      { id: 'sn4', cat: 'snacks', name: 'ذرت مکزیکی کوچک', price: 230000, available: true, popular: false, image: IMG.corn },
+      { id: 'sn5', cat: 'snacks', name: 'ذرت مکزیکی بزرگ', price: 260000, available: true, popular: false, image: IMG.corn }
+    ];
+
+    /* ============================================================
+       ۴. وضعیت برنامه (State) و ذخیره‌سازی امن
+    ============================================================ */
+    const ORDERS_STORAGE_KEY = 'shanty_cafe_orders_v2';
+    const CUSTOMER_ORDER_KEY = 'shanty_customer_last_order_id_v2';
+    const orderChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('shanty_orders_sync') : null;
+
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+
+    let currentCategoryId = null;
+    let currentSort = 'default';
+    let cart = {};
+    let allOrders = loadOrdersFromStorage();
+    let activeCustomerOrderId = safeGetStorage(CUSTOMER_ORDER_KEY) || null;
+    let baristaUnlocked = (appMode === 'barista');
+    let baristaFilter = 'active';
+    let baristaSoundEnabled = true;
+    let toastTimeout = null;
+    let knownPendingIds = new Set(allOrders.filter(o => o.status === 'pending').map(o => o.id));
+
+    /* ============================================================
+       ۵. توابع کمکی فرمت، اعلان و صدا
+    ============================================================ */
+    function formatPrice(num) {
+      return Number(num || 0).toLocaleString('fa-IR');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function playNotificationBell() {
+      if (!baristaSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    function formatTime(isoString) {
+      try {
+        const d = new Date(isoString);
+        return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return '--:--';
+      }
+    }
+
+    function getStatusMeta(status) {
+      switch (status) {
+        case 'pending': return { label: 'در انتظار تایید', icon: '⏳', color: 'text-amber-300 bg-amber-500/20 border-amber-500/40', step: 1 };
+        case 'preparing': return { label: 'در حال آماده‌سازی', icon: '☕', color: 'text-sky-300 bg-sky-500/20 border-sky-500/40', step: 2 };
+        case 'ready': return { label: 'آماده تحویل', icon: '🔔', color: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40', step: 3 };
+        case 'completed': return { label: 'تحویل شد', icon: '✅', color: 'text-stone-300 bg-white/10 border-white/20', step: 4 };
+        default: return { label: 'ثبت‌شده', icon: '🧾', color: 'text-amber-200 bg-white/10 border-white/20', step: 1 };
+      }
+    }
+
+    /* ============================================================
+       ۶. همگام‌سازی زنده با دیتابیس Supabase + پشتیبان محلی
+    ============================================================ */
+    function loadOrdersFromStorage() {
+      try {
+        const raw = safeGetStorage(ORDERS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function setConnectionStatus(online, message) {
+      isSupabaseOnline = online;
+      const dot = document.getElementById('supabaseStatusDot');
+      const txt = document.getElementById('supabaseStatusText');
+      if (!dot || !txt) return;
+      dot.className = online
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'
+        : 'w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = message;
+    }
+
+    function normalizeOrderRow(row) {
+      return {
+        id: row.id,
+        code: row.code,
+        table: row.table_name || row.table || 'میز ۱',
+        customerName: row.customer_name || row.customerName || '',
+        note: row.note || '',
+        items: Array.isArray(row.items) ? row.items : [],
+        total: Number(row.total || 0),
+        status: row.status || 'pending',
+        createdAt: row.created_at || row.createdAt || new Date().toISOString()
+      };
+    }
+
+    function applyOrdersState(newOrders, checkBell) {
+      if (checkBell) {
+        const hasNewPending = newOrders.some(o => o.status === 'pending' && !knownPendingIds.has(o.id));
+        const baristaEl = document.getElementById('baristaView');
+        if (hasNewPending && baristaEl && !baristaEl.classList.contains('hidden')) {
+          playNotificationBell();
+          showToast('🔔 سفارش جدید ثبت شد!');
+        }
+      }
+      knownPendingIds = new Set(newOrders.filter(o => o.status === 'pending').map(o => o.id));
+      allOrders = newOrders;
+      safeSetStorage(ORDERS_STORAGE_KEY, JSON.stringify(allOrders));
+      refreshOrderDependentUIs();
+    }
+
+    async function fetchOrdersFromSupabase(showFeedback = false) {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('orders')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100);
+
+        if (error) throw error;
+        const normalized = (data || []).map(normalizeOrderRow);
+        setConnectionStatus(true, 'متصل به سرور زنده Supabase');
+        applyOrdersState(normalized, true);
+        if (showFeedback) showToast('لیست سفارش‌ها بروزرسانی شد ✅');
+      } catch (err) {
+        setConnectionStatus(false, 'حالت آفلاین (بررسی جدول orders در Supabase)');
+      }
+    }
+
+    function initSupabaseRealtime() {
+      if (typeof window.supabase === 'undefined') {
+        setConnectionStatus(false, 'حالت محلی (آفلاین)');
+        return;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        fetchOrdersFromSupabase(false);
+
+        supabaseClient
+          .channel('public:orders')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+            fetchOrdersFromSupabase(false);
+          })
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              setConnectionStatus(true, 'متصل به سرور زنده Supabase');
+            }
+          });
+
+        setInterval(() => {
+          fetchOrdersFromSupabase(false);
+        }, 7000);
+      } catch (e) {
+        setConnectionStatus(false, 'حالت محلی (آفلاین)');
+      }
+    }
+
+    if (orderChannel) {
+      orderChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'ORDERS_UPDATED') {
+          applyOrdersState(ev.data.orders, true);
+        }
+      };
+    }
+
+    /* ============================================================
+       ۷. تم پاییزی و زمستونی + ذرات متحرک
+    ============================================================ */
+    function renderSeasonParticles(theme) {
+      const container = document.getElementById('seasonParticles');
+      if (!container) return;
+      container.innerHTML = '';
+      const symbols = theme === 'autumn'
+        ? ['🍂', '🍁', '🍃']
+        : theme === 'winter'
+          ? ['❄️', '❅', '✦']
+          : ['🍂', '❄️', '🍁', '❅'];
+
+      for (let i = 0; i < 16; i++) {
+        const span = document.createElement('span');
+        span.className = 'particle';
+        span.textContent = symbols[i % symbols.length];
+        span.style.left = Math.random() * 100 + '%';
+        span.style.fontSize = (12 + Math.random() * 12) + 'px';
+        span.style.animationDuration = (9 + Math.random() * 11) + 's';
+        span.style.animationDelay = (-Math.random() * 12) + 's';
+        container.appendChild(span);
+      }
+    }
+
+    function setSeasonTheme(theme) {
+      document.body.setAttribute('data-season', theme);
+      safeSetStorage('shanty_season_theme', theme);
+      document.querySelectorAll('.season-switch-btn').forEach(btn => {
+        const active = btn.getAttribute('data-theme-btn') === theme;
+        btn.className = active
+          ? 'season-switch-btn flex-1 py-1.5 rounded-lg text-[11px] font-extrabold transition season-btn text-white shadow'
+          : 'season-switch-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition text-amber-100/70 hover:text-white';
+      });
+      renderSeasonParticles(theme);
+    }
+
+    /* ============================================================
+       ۸. رندر رابط کاربری منوی مشتری
+    ============================================================ */
+    function createProductCardHTML(item) {
+      const qty = cart[item.id] || 0;
+      let actionArea = '';
+      if (!item.available) {
+        actionArea = '<span class="px-2.5 py-1 rounded-xl bg-rose-500/15 text-rose-300 text-[11px] font-bold">ناموجود</span>';
+      } else if (qty === 0) {
+        actionArea = `<button onclick="addToCart('${item.id}')" class="w-9 h-9 rounded-xl season-btn text-white text-lg font-black flex items-center justify-center shadow active:scale-90 transition">+</button>`;
+      } else {
+        actionArea = `
+          <div class="flex items-center gap-2 bg-black/35 border border-amber-500/40 rounded-xl px-1.5 py-1">
+            <button onclick="addToCart('${item.id}')" class="w-6 h-6 rounded-lg season-btn text-white text-xs font-black">+</button>
+            <span class="text-xs font-black text-amber-100 min-w-[16px] text-center">${qty}</span>
+            <button onclick="removeFromCart('${item.id}')" class="w-6 h-6 rounded-lg bg-white/10 text-amber-200 text-xs font-black">−</button>
+          </div>
+        `;
+      }
+
+      const priceHTML = item.available
+        ? `<div class="flex items-baseline gap-1 mt-1.5">
+             <span class="text-sm font-black text-amber-400">${formatPrice(item.price)}</span>
+             <span class="text-[10px] text-amber-200/60">تومان</span>
+           </div>`
+        : '<span class="block text-xs font-bold text-rose-400 mt-1.5">ناموجود</span>';
+
+      return `
+        <div class="season-card border hover:border-amber-400/70 rounded-2xl p-3 flex items-center gap-3 shadow-lg transition">
+          <img src="${item.image}" alt="${item.name}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+            class="w-20 h-20 rounded-xl object-cover shrink-0 border border-amber-400/35 bg-[#14100E]" />
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-extrabold text-amber-50 truncate">${item.name}</h3>
+            ${item.desc ? `<p class="text-[11px] text-amber-100/70 line-clamp-2 mt-0.5 leading-4">${item.desc}</p>` : ''}
+            <div class="flex items-center justify-between gap-2 mt-1">
+              ${priceHTML}
+              ${actionArea}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeView() {
+      const grid = document.getElementById('homeCategoriesGrid');
+      if (!grid) return;
+      grid.innerHTML = categories.map(cat => `
+        <button onclick="openCategory('${cat.id}')" class="season-card group border hover:border-amber-400/80 rounded-2xl overflow-hidden shadow-lg active:scale-95 transition flex flex-col">
+          <div class="w-full aspect-square overflow-hidden bg-[#14100E] relative">
+            <img src="${cat.image}" alt="${cat.name}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div>
+            <span class="absolute bottom-1.5 inset-x-1 text-[11px] font-extrabold text-amber-50 text-center drop-shadow">${cat.name}</span>
+          </div>
+        </button>
+      `).join('');
+
+      const popular = products.filter(p => p.popular && p.available);
+      document.getElementById('popularProductsList').innerHTML = popular.map(createProductCardHTML).join('');
+    }
+
+    function renderDrawerCategories() {
+      const container = document.getElementById('drawerCategoriesList');
+      if (!container) return;
+      container.innerHTML = categories.map(cat => {
+        const count = products.filter(p => p.cat === cat.id).length;
+        return `
+          <button onclick="closeDrawer(); openCategory('${cat.id}');" class="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-white/10 transition text-right">
+            <div class="flex items-center gap-2.5">
+              <img src="${cat.image}" alt="${cat.name}" class="w-8 h-8 rounded-lg object-cover border border-amber-500/30" />
+              <span class="text-xs font-bold text-amber-50">${cat.name}</span>
+            </div>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryView() {
+      if (!currentCategoryId) return;
+      const cat = categories.find(c => c.id === currentCategoryId);
+      document.getElementById('headerTitle').textContent = cat ? cat.name : 'منوی کافه شانتی';
+
+      document.getElementById('categorySlider').innerHTML = categories.map(c => {
+        const isActive = c.id === currentCategoryId;
+        return `
+          <button onclick="openCategory('${c.id}')" class="shrink-0 w-20 flex flex-col items-center gap-1.5 transition">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 ${isActive ? 'border-amber-400 scale-105 shadow-lg' : 'border-transparent opacity-75'}">
+              <img src="${c.image}" alt="${c.name}" class="w-full h-full object-cover" />
+            </div>
+            <span class="text-[10px] font-extrabold text-center truncate w-full ${isActive ? 'text-amber-300' : 'text-amber-100/70'}">${c.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const active = btn.getAttribute('data-sort') === currentSort;
+        btn.className = active
+          ? 'sort-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 transition season-btn text-white shadow'
+          : 'sort-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition bg-white/5 text-amber-100/75';
+      });
+
+      let list = products.filter(p => p.cat === currentCategoryId);
+      if (currentSort === 'popular') list = [...list].sort((a, b) => Number(b.popular) - Number(a.popular));
+      if (currentSort === 'cheapest') list = [...list].sort((a, b) => (a.available ? a.price : 9e9) - (b.available ? b.price : 9e9));
+      if (currentSort === 'expensive') list = [...list].sort((a, b) => (b.available ? b.price : -1) - (a.available ? a.price : -1));
+
+      document.getElementById('categoryProductsList').innerHTML = list.map(createProductCardHTML).join('');
+    }
+
+    function openCategory(catId) {
+      currentCategoryId = catId;
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('searchView').classList.add('hidden');
+      document.getElementById('categoryView').classList.remove('hidden');
+      document.getElementById('seasonBanner').classList.add('hidden');
+      renderCategoryView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      currentCategoryId = null;
+      document.getElementById('headerTitle').textContent = 'کافه شانتی';
+      document.getElementById('categoryView').classList.add('hidden');
+      document.getElementById('searchView').classList.add('hidden');
+      document.getElementById('homeView').classList.remove('hidden');
+      document.getElementById('seasonBanner').classList.remove('hidden');
+      renderHomeView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setSort(sortType) {
+      currentSort = sortType;
+      renderCategoryView();
+    }
+
+    function focusSearch() {
+      const input = document.getElementById('searchInput');
+      if (!input) return;
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus();
+    }
+
+    function handleSearch(query) {
+      const q = (query || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (!q) {
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('flex');
+        if (currentCategoryId) openCategory(currentCategoryId);
+        else goHome();
+        return;
+      }
+      clearBtn.classList.remove('hidden');
+      clearBtn.classList.add('flex');
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('categoryView').classList.add('hidden');
+      document.getElementById('searchView').classList.remove('hidden');
+
+      const matched = products.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.desc && p.desc.toLowerCase().includes(q))
+      );
+      document.getElementById('searchTitle').textContent = `نتایج جستجو برای «${query}» (${matched.length} مورد)`;
+      document.getElementById('searchResultsList').innerHTML = matched.length
+        ? matched.map(createProductCardHTML).join('')
+        : '<div class="text-center py-10 text-xs text-amber-200/60">محصولی با این نام پیدا نشد.</div>';
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleSearch('');
+    }
+
+    /* ============================================================
+       ۹. سبد خرید و ثبت سفارش در Supabase
+    ============================================================ */
+    function addToCart(productId) {
+      cart[productId] = (cart[productId] || 0) + 1;
+      updateCartUI();
+    }
+
+    function removeFromCart(productId) {
+      if (!cart[productId]) return;
+      cart[productId] -= 1;
+      if (cart[productId] <= 0) delete cart[productId];
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
+      const badge = document.getElementById('cartCountBadge');
+      if (badge) {
+        if (totalCount > 0) {
+          badge.textContent = totalCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      if (!document.getElementById('homeView').classList.contains('hidden')) renderHomeView();
+      if (!document.getElementById('categoryView').classList.contains('hidden')) renderCategoryView();
+      if (!document.getElementById('searchView').classList.contains('hidden')) handleSearch(document.getElementById('searchInput').value);
+      if (!document.getElementById('cartModal').classList.contains('hidden')) renderCartModal();
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      document.getElementById('cartModal').classList.remove('hidden');
+    }
+
+    function closeCartModal() {
+      document.getElementById('cartModal').classList.add('hidden');
+    }
+
+    function renderCartModal() {
+      const container = document.getElementById('cartItemsContainer');
+      const checkout = document.getElementById('cartCheckoutSection');
+      const entries = Object.entries(cart);
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 space-y-2 text-amber-200/60">
+            <div class="text-4xl">🛍️</div>
+            <p class="text-xs font-bold">سبد خرید شما خالی است.</p>
+          </div>
+        `;
+        checkout.classList.add('hidden');
+        return;
+      }
+
+      checkout.classList.remove('hidden');
+      let total = 0;
+      container.innerHTML = entries.map(([id, qty]) => {
+        const item = products.find(p => p.id === id);
+        if (!item) return '';
+        total += item.price * qty;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-black/25 border border-amber-900/35 rounded-2xl p-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover shrink-0" />
+              <div class="min-w-0">
+                <h4 class="text-xs font-extrabold text-amber-50 truncate">${item.name}</h4>
+                <span class="text-[11px] font-bold text-amber-400">${formatPrice(item.price * qty)} تومان</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="addToCart('${id}')" class="w-7 h-7 rounded-lg season-btn text-white text-xs font-black">+</button>
+              <span class="text-xs font-black text-amber-100 w-5 text-center">${qty}</span>
+              <button onclick="removeFromCart('${id}')" class="w-7 h-7 rounded-lg bg-white/10 text-amber-200 text-xs font-black">−</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cartTotalPrice').textContent = `${formatPrice(total)} تومان`;
+    }
+
+    async function submitOrder() {
+      const entries = Object.entries(cart);
+      if (entries.length === 0) return;
+
+      const btn = document.getElementById('submitOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'در حال ارسال به باریستا...';
+
+      const items = entries.map(([id, qty]) => {
+        const p = products.find(x => x.id === id);
+        return p ? { id, name: p.name, price: p.price, qty } : null;
+      }).filter(Boolean);
+
+      const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const tableName = document.getElementById('orderTableSelect').value;
+      const customerName = document.getElementById('orderCustomerName').value.trim();
+      const note = document.getElementById('orderNoteInput').value.trim();
+
+      const orderId = 'ord_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const orderCode = String(Math.floor(1000 + Math.random() * 9000));
+      const createdAt = new Date().toISOString();
+
+      const dbRow = {
+        id: orderId,
+        code: orderCode,
+        table_name: tableName,
+        customer_name: customerName,
+        note: note,
+        items: items,
+        total: total,
+        status: 'pending',
+        created_at: createdAt
+      };
+
+      let savedToCloud = false;
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('orders').insert([dbRow]);
+          if (error) throw error;
+          savedToCloud = true;
+        } catch (err) {
+          savedToCloud = false;
+        }
+      }
+
+      const normalized = normalizeOrderRow(dbRow);
+      activeCustomerOrderId = normalized.id;
+      safeSetStorage(CUSTOMER_ORDER_KEY, normalized.id);
+
+      const updated = [normalized, ...allOrders.filter(o => o.id !== normalized.id)];
+      applyOrdersState(updated, false);
+      if (orderChannel) orderChannel.postMessage({ type: 'ORDERS_UPDATED', orders: updated });
+
+      cart = {};
+      document.getElementById('orderNoteInput').value = '';
+      updateCartUI();
+      closeCartModal();
+
+      btn.disabled = false;
+      btn.textContent = 'ثبت و ارسال به باریستا ✅';
+
+      showToast(savedToCloud ? `سفارش #${orderCode} مستقیم برای باریستا ارسال شد ☕` : `سفارش #${orderCode} ثبت شد (حالت محلی)`);
+      openOrderTrackerModal();
+    }
+
+    /* ============================================================
+       ۱۰. پیگیری لحظه‌ای سفارش برای مشتری
+    ============================================================ */
+    function refreshOrderDependentUIs() {
+      updateCustomerTrackerUI();
+      updateBaristaPendingBadge();
+      const baristaEl = document.getElementById('baristaView');
+      if (baristaEl && !baristaEl.classList.contains('hidden')) {
+        renderBaristaOrders();
+      }
+    }
+
+    function updateCustomerTrackerUI() {
+      const banner = document.getElementById('customerOrderBanner');
+      if (!banner) return;
+      if (!activeCustomerOrderId) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const order = allOrders.find(o => o.id === activeCustomerOrderId);
+      if (!order) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const meta = getStatusMeta(order.status);
+      banner.classList.remove('hidden');
+      document.getElementById('bannerStatusIcon').textContent = meta.icon;
+      document.getElementById('bannerOrderCode').textContent = '#' + order.code;
+      document.getElementById('bannerStatusText').textContent = `${order.table} • ${meta.label}`;
+
+      if (!document.getElementById('orderTrackerModal').classList.contains('hidden')) {
+        renderOrderTrackerModalContent(order);
+      }
+    }
+
+    function openOrderTrackerModal() {
+      const order = allOrders.find(o => o.id === activeCustomerOrderId);
+      if (!order) return;
+      renderOrderTrackerModalContent(order);
+      document.getElementById('orderTrackerModal').classList.remove('hidden');
+    }
+
+    function closeOrderTrackerModal() {
+      document.getElementById('orderTrackerModal').classList.add('hidden');
+    }
+
+    function renderOrderTrackerModalContent(order) {
+      const meta = getStatusMeta(order.status);
+      const steps = [
+        { step: 1, title: 'ثبت سفارش', icon: '🧾' },
+        { step: 2, title: 'در حال آماده‌سازی', icon: '☕' },
+        { step: 3, title: 'آماده تحویل', icon: '🔔' }
+      ];
+      const stepsHTML = steps.map(s => {
+        const done = meta.step >= s.step;
+        return `
+          <div class="flex flex-col items-center gap-1 flex-1">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg border ${done ? 'season-btn border-amber-300 text-white shadow' : 'bg-white/5 border-white/10 opacity-40'}">${s.icon}</div>
+            <span class="text-[10px] font-bold ${done ? 'text-amber-200' : 'text-amber-200/40'}">${s.title}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('orderTrackerContent').innerHTML = `
+        <div class="bg-black/30 rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-black text-amber-300">کد پیگیری: #${order.code}</div>
+            <div class="text-[11px] text-amber-100/75 mt-0.5">${order.table} ${order.customerName ? '• ' + order.customerName : ''}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold ${meta.color}">${meta.icon} ${meta.label}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 py-2">${stepsHTML}</div>
+        <div class="bg-black/25 rounded-2xl p-3 space-y-1.5 border border-amber-900/35">
+          ${order.items.map(i => `
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-amber-50">${i.qty} × ${i.name}</span>
+              <span class="text-amber-300 font-bold">${formatPrice(i.price * i.qty)}</span>
+            </div>
+          `).join('')}
+          ${order.note ? `<div class="text-[11px] text-amber-200/75 pt-1.5 border-t border-white/10">📝 ${order.note}</div>` : ''}
+          <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-black">
+            <span class="text-amber-200">جمع کل:</span>
+            <span class="text-amber-400">${formatPrice(order.total)} تومان</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================
+       ۱۱. پنل باریستا (Barista KDS) متصل به Supabase
+    ============================================================ */
+    function updateBaristaPendingBadge() {
+      const pendingCount = allOrders.filter(o => o.status === 'pending').length;
+      const dot = document.getElementById('baristaPendingDot');
+      if (!dot) return;
+      if (pendingCount > 0) {
+        dot.textContent = pendingCount;
+        dot.classList.remove('hidden');
+      } else {
+        dot.classList.add('hidden');
+      }
+    }
+
+    function openBaristaView() {
+      document.getElementById('customerApp').classList.add('hidden');
+      document.getElementById('baristaView').classList.remove('hidden');
+      if (appMode === 'barista') {
+        document.getElementById('baristaBackBtn').classList.add('hidden');
+      }
+      if (baristaUnlocked) {
+        document.getElementById('baristaPinScreen').classList.add('hidden');
+        document.getElementById('baristaDashboard').classList.remove('hidden');
+        renderBaristaOrders();
+      } else {
+        document.getElementById('baristaPinScreen').classList.remove('hidden');
+        document.getElementById('baristaDashboard').classList.add('hidden');
+      }
+      fetchOrdersFromSupabase(false);
+    }
+
+    function closeBaristaView() {
+      document.getElementById('baristaView').classList.add('hidden');
+      document.getElementById('customerApp').classList.remove('hidden');
+    }
+
+    function unlockBarista() {
+      const val = document.getElementById('baristaPinInput').value.trim();
+      if (val === '1234') {
+        quickUnlockBarista();
+      } else {
+        showToast('رمز اشتباه است! رمز پیش‌فرض 1234 است.');
+      }
+    }
+
+    function quickUnlockBarista() {
+      baristaUnlocked = true;
+      document.getElementById('baristaPinScreen').classList.add('hidden');
+      document.getElementById('baristaDashboard').classList.remove('hidden');
+      renderBaristaOrders();
+      playNotificationBell();
+    }
+
+    function toggleBaristaSound() {
+      baristaSoundEnabled = !baristaSoundEnabled;
+      document.getElementById('soundToggleBtn').textContent = baristaSoundEnabled ? '🔔' : '🔕';
+      showToast(baristaSoundEnabled ? 'زنگ اعلان سفارش روشن شد' : 'زنگ اعلان سفارش خاموش شد');
+    }
+
+    function setBaristaFilter(filter) {
+      baristaFilter = filter;
+      renderBaristaOrders();
+    }
+
+    function renderBaristaOrders() {
+      const activeOrders = allOrders.filter(o => o.status !== 'completed');
+      const doneOrders = allOrders.filter(o => o.status === 'completed');
+      const totalSales = allOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      document.getElementById('statActiveCount').textContent = activeOrders.length;
+      document.getElementById('statDoneCount').textContent = doneOrders.length;
+      document.getElementById('statTotalSales').textContent = formatPrice(totalSales);
+
+      document.querySelectorAll('.bfilter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-bfilter') === baristaFilter;
+        btn.className = active
+          ? 'bfilter-btn flex-1 py-2 rounded-xl text-xs font-extrabold transition season-btn text-white shadow'
+          : 'bfilter-btn flex-1 py-2 rounded-xl text-xs font-bold transition text-amber-100/70';
+      });
+
+      let filtered = allOrders;
+      if (baristaFilter === 'active') filtered = activeOrders;
+      if (baristaFilter === 'done') filtered = doneOrders;
+
+      const listEl = document.getElementById('baristaOrdersList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-14 text-amber-200/60 season-card rounded-2xl border">
+            <div class="text-3xl mb-2">☕</div>
+            <p class="text-xs font-bold">در حال حاضر سفارشی در این بخش وجود ندارد.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(order => {
+        const meta = getStatusMeta(order.status);
+        const isPending = order.status === 'pending';
+        const isPreparing = order.status === 'preparing';
+        const isReady = order.status === 'ready';
+
+        return `
+          <div class="season-card border ${isPending ? 'new-order-pulse border-amber-400' : ''} rounded-2xl p-4 shadow-lg space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-black text-amber-300">${order.table}</span>
+                  <span class="text-[11px] font-black px-2 py-0.5 rounded-lg bg-white/10 text-amber-100">#${order.code}</span>
+                </div>
+                <p class="text-[11px] text-amber-200/70 mt-0.5">
+                  🕒 ${formatTime(order.createdAt)} ${order.customerName ? ' • 👤 ' + order.customerName : ''}
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl border text-[11px] font-extrabold shrink-0 ${meta.color}">${meta.icon} ${meta.label}</span>
+            </div>
+
+            <div class="bg-black/30 rounded-xl p-3 space-y-1.5">
+              ${order.items.map(i => `
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-amber-50"><span class="text-amber-400 font-black">${i.qty}×</span> ${i.name}</span>
+                  <span class="text-amber-200/70">${formatPrice(i.price * i.qty)}</span>
+                </div>
+              `).join('')}
+              ${order.note ? `<div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 mt-2">📝 توضیحات: ${order.note}</div>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-black text-amber-400">جمع: ${formatPrice(order.total)} تومان</span>
+              <div class="flex items-center gap-2">
+                ${isPending ? `<button onclick="changeOrderStatus('${order.id}', 'preparing')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition">شروع آماده‌سازی ☕</button>` : ''}
+                ${isPreparing ? `<button onclick="changeOrderStatus('${order.id}', 'ready')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">آماده تحویل 🔔</button>` : ''}
+                ${(isReady || isPreparing || isPending) ? `<button onclick="changeOrderStatus('${order.id}', 'completed')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 text-xs font-bold transition">تحویل شد ✅</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function changeOrderStatus(orderId, newStatus) {
+      const updated = allOrders.map(o => o.id === orderId ? { ...o, status: newStatus } : o);
+      applyOrdersState(updated, false);
+      if (orderChannel) orderChannel.postMessage({ type: 'ORDERS_UPDATED', orders: updated });
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient
+            .from('orders')
+            .update({ status: newStatus })
+            .eq('id', orderId);
+          if (error) throw error;
+          showToast('وضعیت سفارش در سرور بروزرسانی شد ✅');
+        } catch (err) {
+          showToast('تغییر وضعیت به‌صورت محلی ذخیره شد');
+        }
+      }
+    }
+
+    async function clearCompletedOrders() {
+      const hasDone = allOrders.some(o => o.status === 'completed');
+      if (!hasDone) {
+        showToast('سفارش تکمیل‌شده‌ای برای پاکسازی وجود ندارد.');
+        return;
+      }
+      const remaining = allOrders.filter(o => o.status !== 'completed');
+      applyOrdersState(remaining, false);
+      if (orderChannel) orderChannel.postMessage({ type: 'ORDERS_UPDATED', orders: remaining });
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('orders').delete().eq('status', 'completed');
+          showToast('سفارش‌های تکمیل‌شده پاکسازی شدند 🧹');
+        } catch (e) {}
+      }
+    }
+
+    /* ============================================================
+       ۱۲. منوی کشویی، درباره ما و تولید QR Codeهای مجزا
+    ============================================================ */
+    function openDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('sideDrawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('sideDrawer').classList.add('translate-x-full');
+    }
+
+    function openAboutModal() {
+      document.getElementById('aboutModal').classList.remove('hidden');
+    }
+
+    function closeAboutModal() {
+      document.getElementById('aboutModal').classList.add('hidden');
+    }
+
+    function getCleanBaseUrl() {
+      const inputVal = (document.getElementById('qrBaseUrlInput').value || '').trim();
+      if (inputVal) return inputVal.split('?')[0].replace(/\/+$/, '');
+      const loc = window.location.origin + window.location.pathname;
+      return loc.replace(/\/+$/, '');
+    }
+
+    function getCustomerQrUrl() {
+      const base = getCleanBaseUrl();
+      const table = document.getElementById('qrTableSelect').value;
+      return table
+        ? `${base}?mode=customer&table=${encodeURIComponent(table)}`
+        : `${base}?mode=customer`;
+    }
+
+    function getBaristaQrUrl() {
+      return `${getCleanBaseUrl()}?mode=barista`;
+    }
+
+    function openQrModal() {
+      const currentHref = window.location.href;
+      const isTemporaryPreview = /googleusercontent|usercontent\.goog|localhost|127\.0\.0\.1|^file:|^about:/i.test(currentHref);
+      const inputEl = document.getElementById('qrBaseUrlInput');
+      const warnEl = document.getElementById('qrPreviewWarning');
+
+      if (!inputEl.value) {
+        inputEl.value = isTemporaryPreview ? 'https://username.github.io/cafe-shanty' : (window.location.origin + window.location.pathname);
+      }
+      if (isTemporaryPreview) warnEl.classList.remove('hidden');
+      else warnEl.classList.add('hidden');
+
+      document.getElementById('qrModal').classList.remove('hidden');
+      renderAllQrCodes();
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    function renderAllQrCodes() {
+      if (typeof QRCode === 'undefined') return;
+      const cUrl = getCustomerQrUrl();
+      const bUrl = getBaristaQrUrl();
+
+      const cBox = document.getElementById('customerQrBox');
+      const bBox = document.getElementById('baristaQrBox');
+      cBox.innerHTML = '';
+      bBox.innerHTML = '';
+
+      new QRCode(cBox, { text: cUrl, width: 156, height: 156, colorDark: '#1c120d', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(bBox, { text: bUrl, width: 156, height: 156, colorDark: '#064e3b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+
+      document.getElementById('customerQrUrlText').textContent = cUrl;
+      document.getElementById('baristaQrUrlText').textContent = bUrl;
+    }
+
+    function copyQrLink(type) {
+      const url = type === 'barista' ? getBaristaQrUrl() : getCustomerQrUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('لینک با موفقیت کپی شد 📋')).catch(() => showToast(url));
+      } else {
+        showToast(url);
+      }
+    }
+
+    function downloadQrImage(type) {
+      const boxId = type === 'barista' ? 'baristaQrBox' : 'customerQrBox';
+      const box = document.getElementById(boxId);
+      const canvas = box.querySelector('canvas');
+      const img = box.querySelector('img');
+
+      const out = document.createElement('canvas');
+      out.width = 420;
+      out.height = 520;
+      const ctx = out.getContext('2d');
+
+      ctx.fillStyle = type === 'barista' ? '#064e3b' : '#7c2d12';
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.fillStyle = '#ffffff';
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(35, 95, 350, 350, 24);
+        ctx.fill();
+      } else {
+        ctx.fillRect(35, 95, 350, 350);
+      }
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 28px Vazirmatn, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('کافه شانتی', 210, 52);
+
+      const table = document.getElementById('qrTableSelect').value;
+      const subtitle = type === 'barista'
+        ? 'پنل اختصاصی باریستا'
+        : (table ? `منوی دیجیتال مشتری • ${table}` : 'منوی دیجیتال مشتری');
+
+      ctx.font = 'bold 18px Vazirmatn, sans-serif';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(subtitle, 210, 488);
+
+      const drawSource = canvas || img;
+      if (drawSource) {
+        ctx.drawImage(drawSource, 65, 125, 290, 290);
+      }
+
+      const link = document.createElement('a');
+      link.download = type === 'barista' ? 'shanty-barista-qr.png' : `shanty-customer-${table || 'menu'}-qr.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('تصویر QR Code آماده چاپ دانلود شد 📥');
+    }
+
+    /* ============================================================
+       ۱۳. راه‌اندازی اولیه برنامه
+    ============================================================ */
+    function initApp() {
+      const savedTheme = safeGetStorage('shanty_season_theme') || 'autumn-winter';
+      setSeasonTheme(savedTheme);
+
+      renderHomeView();
+      renderDrawerCategories();
+      updateCartUI();
+
+      if (presetTable) {
+        const select = document.getElementById('orderTableSelect');
+        if ([...select.options].some(o => o.value === presetTable)) {
+          select.value = presetTable;
+        }
+        const badge = document.getElementById('tableBadgeTop');
+        badge.textContent = presetTable;
+        badge.classList.remove('hidden');
+      }
+
+      if (appMode === 'customer') {
+        document.getElementById('headerBaristaBtn').classList.add('hidden');
+        document.getElementById('headerQrBtn').classList.add('hidden');
+        document.getElementById('drawerBaristaBtn').classList.add('hidden');
+        document.getElementById('drawerQrBtn').classList.add('hidden');
+      }
+
+      if (appMode === 'barista') {
+        openBaristaView();
+      }
+
+      initSupabaseRealtime();
+      refreshOrderDependentUIs();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
